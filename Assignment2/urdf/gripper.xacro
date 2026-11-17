@@ -1,0 +1,92 @@
+<?xml version="1.0"?>
+<!-- gripper.xacro
+     Simple 2-finger parallel gripper.
+     Both fingers slide sideways (prismatic, along y). The right finger mimics
+     the left one, so there is only one real gripper DOF.
+     Each finger can move gripper_span/2, so the gap between the fingers goes
+     from 0 (closed) to gripper_span (fully open). gripper_span has to be bigger
+     than the 0.1 m milk carton. -->
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro">
+
+  <xacro:macro name="gripper" params="parent gripper_span finger_length finger_thickness palm_depth">
+
+    <xacro:property name="palm_width" value="${gripper_span + 2*finger_thickness + 0.02}"/>
+    <xacro:property name="finger_height" value="0.04"/>
+
+    <joint name="gripper_mount_joint" type="fixed">
+      <parent link="${parent}"/>
+      <child link="palm_link"/>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+    </joint>
+
+    <link name="palm_link">
+      <inertial>
+        <origin xyz="${palm_depth/2} 0 0" rpy="0 0 0"/>
+        <mass value="0.4"/>
+        <inertia ixx="${0.4/12.0 * (palm_width*palm_width + 0.05*0.05)}" ixy="0" ixz="0"
+                 iyy="${0.4/12.0 * (palm_depth*palm_depth + 0.05*0.05)}" iyz="0"
+                 izz="${0.4/12.0 * (palm_depth*palm_depth + palm_width*palm_width)}"/>
+      </inertial>
+      <visual>
+        <origin xyz="${palm_depth/2} 0 0" rpy="0 0 0"/>
+        <geometry><box size="${palm_depth} ${palm_width} 0.05"/></geometry>
+        <material name="blue"><color rgba="0.2 0.4 0.8 1.0"/></material>
+      </visual>
+      <collision>
+        <origin xyz="${palm_depth/2} 0 0" rpy="0 0 0"/>
+        <geometry><box size="${palm_depth} ${palm_width} 0.05"/></geometry>
+      </collision>
+    </link>
+
+    <!-- small macro so I don't write the finger link twice -->
+    <xacro:macro name="finger" params="name side">
+      <link name="${name}">
+        <inertial>
+          <origin xyz="${finger_length/2} ${side*finger_thickness/2} 0" rpy="0 0 0"/>
+          <mass value="0.05"/>
+          <inertia ixx="0.00001" ixy="0" ixz="0" iyy="0.00003" iyz="0" izz="0.00003"/>
+        </inertial>
+        <visual>
+          <!-- shifted by half a thickness so the INNER face is at the joint position -->
+          <origin xyz="${finger_length/2} ${side*finger_thickness/2} 0" rpy="0 0 0"/>
+          <geometry><box size="${finger_length} ${finger_thickness} ${finger_height}"/></geometry>
+          <material name="black"><color rgba="0.1 0.1 0.1 1.0"/></material>
+        </visual>
+        <collision>
+          <origin xyz="${finger_length/2} ${side*finger_thickness/2} 0" rpy="0 0 0"/>
+          <geometry><box size="${finger_length} ${finger_thickness} ${finger_height}"/></geometry>
+        </collision>
+      </link>
+    </xacro:macro>
+
+    <xacro:finger name="left_finger" side="1"/>
+    <xacro:finger name="right_finger" side="-1"/>
+
+    <joint name="left_finger_joint" type="prismatic">
+      <parent link="palm_link"/>
+      <child link="left_finger"/>
+      <origin xyz="${palm_depth} 0 0" rpy="0 0 0"/>
+      <axis xyz="0 1 0"/>
+      <limit lower="0.0" upper="${gripper_span/2}" effort="30.0" velocity="0.1"/>
+    </joint>
+
+    <joint name="right_finger_joint" type="prismatic">
+      <parent link="palm_link"/>
+      <child link="right_finger"/>
+      <origin xyz="${palm_depth} 0 0" rpy="0 0 0"/>
+      <axis xyz="0 -1 0"/>
+      <limit lower="0.0" upper="${gripper_span/2}" effort="30.0" velocity="0.1"/>
+      <mimic joint="left_finger_joint" multiplier="1.0" offset="0.0"/>
+    </joint>
+
+    <!-- tool frame (TCP): middle of the finger pads, this is the point I check the reach with -->
+    <joint name="tool_frame_joint" type="fixed">
+      <parent link="palm_link"/>
+      <child link="tool_frame"/>
+      <origin xyz="${palm_depth + finger_length/2} 0 0" rpy="0 0 0"/>
+    </joint>
+    <link name="tool_frame"/>
+
+  </xacro:macro>
+
+</robot>

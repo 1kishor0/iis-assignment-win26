@@ -1,0 +1,108 @@
+<?xml version="1.0"?>
+<!-- arm.xacro
+     3-DOF arm, all revolute:
+       shoulder_pan_joint   (z axis)  - turn from the fridge to the counter
+       shoulder_lift_joint  (y axis)  - swing link2 up/down -> this sets the height
+       wrist_pitch_joint    (y axis)  - keep the gripper level, or tilt it to pour
+     link1 = vertical column on the base, link2 = upper arm.
+     Every position below is written with ${link1_length} / ${link2_length},
+     so changing a length moves all the joints after it automatically. -->
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro">
+
+  <xacro:macro name="arm" params="parent mount_height link1_length link2_length link_radius wrist_length">
+
+    <!-- link1: vertical column -->
+    <joint name="shoulder_pan_joint" type="revolute">
+      <parent link="${parent}"/>
+      <child link="link1"/>
+      <origin xyz="0 0 ${mount_height}" rpy="0 0 0"/>
+      <axis xyz="0 0 1"/>
+      <limit lower="${-pi}" upper="${pi}" effort="50.0" velocity="1.0"/>
+    </joint>
+
+    <link name="link1">
+      <inertial>
+        <origin xyz="0 0 ${link1_length/2}" rpy="0 0 0"/>
+        <mass value="3.0"/>
+        <inertia ixx="${3.0/12.0 * (3*link_radius*link_radius + link1_length*link1_length)}" ixy="0" ixz="0"
+                 iyy="${3.0/12.0 * (3*link_radius*link_radius + link1_length*link1_length)}" iyz="0"
+                 izz="${3.0/2.0 * link_radius*link_radius}"/>
+      </inertial>
+      <visual>
+        <origin xyz="0 0 ${link1_length/2}" rpy="0 0 0"/>
+        <geometry><cylinder radius="${link_radius}" length="${link1_length}"/></geometry>
+        <material name="dark_grey"><color rgba="0.3 0.33 0.38 1.0"/></material>
+      </visual>
+      <collision>
+        <origin xyz="0 0 ${link1_length/2}" rpy="0 0 0"/>
+        <geometry><cylinder radius="${link_radius}" length="${link1_length}"/></geometry>
+      </collision>
+    </link>
+
+    <!-- link2: upper arm, lies along x when the joint is at 0.
+         axis is -y so that a positive angle lifts the arm UP (easier to think about) -->
+    <joint name="shoulder_lift_joint" type="revolute">
+      <parent link="link1"/>
+      <child link="link2"/>
+      <origin xyz="0 0 ${link1_length}" rpy="0 0 0"/>
+      <axis xyz="0 -1 0"/>
+      <limit lower="${-pi/2}" upper="${pi/2}" effort="40.0" velocity="1.0"/>
+    </joint>
+
+    <link name="link2">
+      <inertial>
+        <origin xyz="${link2_length/2} 0 0" rpy="0 0 0"/>
+        <mass value="1.5"/>
+        <inertia ixx="${1.5/2.0 * link_radius*link_radius}" ixy="0" ixz="0"
+                 iyy="${1.5/12.0 * (3*link_radius*link_radius + link2_length*link2_length)}" iyz="0"
+                 izz="${1.5/12.0 * (3*link_radius*link_radius + link2_length*link2_length)}"/>
+      </inertial>
+      <visual>
+        <!-- cylinder is along z by default, rotate it 90 deg about y to lie along x -->
+        <origin xyz="${link2_length/2} 0 0" rpy="0 ${pi/2} 0"/>
+        <geometry><cylinder radius="${link_radius*0.8}" length="${link2_length}"/></geometry>
+        <material name="orange"><color rgba="0.95 0.55 0.15 1.0"/></material>
+      </visual>
+      <collision>
+        <origin xyz="${link2_length/2} 0 0" rpy="0 ${pi/2} 0"/>
+        <geometry><cylinder radius="${link_radius*0.8}" length="${link2_length}"/></geometry>
+      </collision>
+    </link>
+
+    <!-- wrist: short piece, the gripper is mounted at its end -->
+    <joint name="wrist_pitch_joint" type="revolute">
+      <parent link="link2"/>
+      <child link="wrist_link"/>
+      <origin xyz="${link2_length} 0 0" rpy="0 0 0"/>
+      <axis xyz="0 -1 0"/>
+      <limit lower="${-pi/2}" upper="${pi/2}" effort="20.0" velocity="1.5"/>
+    </joint>
+
+    <link name="wrist_link">
+      <inertial>
+        <origin xyz="${wrist_length/2} 0 0" rpy="0 0 0"/>
+        <mass value="0.3"/>
+        <inertia ixx="0.0002" ixy="0" ixz="0" iyy="0.0002" iyz="0" izz="0.0002"/>
+      </inertial>
+      <visual>
+        <origin xyz="${wrist_length/2} 0 0" rpy="0 0 0"/>
+        <geometry><box size="${wrist_length} 0.05 0.05"/></geometry>
+        <material name="dark_grey"/>
+      </visual>
+      <collision>
+        <origin xyz="${wrist_length/2} 0 0" rpy="0 0 0"/>
+        <geometry><box size="${wrist_length} 0.05 0.05"/></geometry>
+      </collision>
+    </link>
+
+    <!-- flange = where the gripper gets attached (just a frame, no geometry) -->
+    <joint name="arm_flange_joint" type="fixed">
+      <parent link="wrist_link"/>
+      <child link="arm_flange"/>
+      <origin xyz="${wrist_length} 0 0" rpy="0 0 0"/>
+    </joint>
+    <link name="arm_flange"/>
+
+  </xacro:macro>
+
+</robot>

@@ -1,0 +1,70 @@
+<?xml version="1.0"?>
+<!-- kitchen.xacro
+     The "world" part of the robot-world system, with the numbers from the task sheet:
+       - fridge door shelves at 0.4 / 0.8 / 1.2 m, milk carton 0.1 x 0.1 x 0.2 m on the lowest one
+       - counter top at 0.9 m, Eva's mug (r = 0.08 m, h = 0.12 m) on it
+     The robot stands at the origin. The fridge is in front of it (+x), the counter
+     is to its left (+y), so the robot only has to turn 90 deg between them.
+     Everything is fixed to "world". The objects don't move, they're only there to
+     check heights and collisions. -->
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro">
+
+  <!-- helper: a fixed box in the world -->
+  <xacro:macro name="world_box" params="name size_x size_y size_z x y z rgba">
+    <link name="${name}">
+      <visual>
+        <geometry><box size="${size_x} ${size_y} ${size_z}"/></geometry>
+        <material name="${name}_color"><color rgba="${rgba}"/></material>
+      </visual>
+      <collision>
+        <geometry><box size="${size_x} ${size_y} ${size_z}"/></geometry>
+      </collision>
+    </link>
+    <joint name="world_to_${name}" type="fixed">
+      <parent link="world"/>
+      <child link="${name}"/>
+      <origin xyz="${x} ${y} ${z}" rpy="0 0 0"/>
+    </joint>
+  </xacro:macro>
+
+  <xacro:macro name="kitchen" params="fridge_front_x shelf_heights_low shelf_heights_mid shelf_heights_high counter_front_y counter_height carton_x mug_y">
+
+    <!-- fridge body, front face at fridge_front_x -->
+    <xacro:world_box name="fridge_body" size_x="0.6" size_y="0.7" size_z="1.8"
+                     x="${fridge_front_x + 0.3}" y="0" z="0.9" rgba="0.92 0.92 0.95 1.0"/>
+
+    <!-- door shelves (thin plates in front of the body), the given height = top surface -->
+    <xacro:world_box name="shelf_low"  size_x="0.2" size_y="0.4" size_z="0.02"
+                     x="${fridge_front_x - 0.1}" y="0" z="${shelf_heights_low - 0.01}" rgba="0.7 0.85 0.95 0.8"/>
+    <xacro:world_box name="shelf_mid"  size_x="0.2" size_y="0.4" size_z="0.02"
+                     x="${fridge_front_x - 0.1}" y="0" z="${shelf_heights_mid - 0.01}" rgba="0.7 0.85 0.95 0.8"/>
+    <xacro:world_box name="shelf_high" size_x="0.2" size_y="0.4" size_z="0.02"
+                     x="${fridge_front_x - 0.1}" y="0" z="${shelf_heights_high - 0.01}" rgba="0.7 0.85 0.95 0.8"/>
+
+    <!-- milk carton standing on the lowest shelf -->
+    <xacro:world_box name="milk_carton" size_x="0.1" size_y="0.1" size_z="0.2"
+                     x="${carton_x}" y="0" z="${shelf_heights_low + 0.1}" rgba="1.0 1.0 1.0 1.0"/>
+
+    <!-- counter: front edge at counter_front_y, 0.6 m deep -->
+    <xacro:world_box name="counter" size_x="1.2" size_y="0.6" size_z="${counter_height}"
+                     x="0" y="${counter_front_y + 0.3}" z="${counter_height/2}" rgba="0.76 0.6 0.42 1.0"/>
+
+    <!-- Eva's mug -->
+    <link name="eva_mug">
+      <visual>
+        <geometry><cylinder radius="0.08" length="0.12"/></geometry>
+        <material name="mug_blue"><color rgba="0.25 0.45 0.85 1.0"/></material>
+      </visual>
+      <collision>
+        <geometry><cylinder radius="0.08" length="0.12"/></geometry>
+      </collision>
+    </link>
+    <joint name="world_to_eva_mug" type="fixed">
+      <parent link="world"/>
+      <child link="eva_mug"/>
+      <origin xyz="0 ${mug_y} ${counter_height + 0.06}" rpy="0 0 0"/>
+    </joint>
+
+  </xacro:macro>
+
+</robot>

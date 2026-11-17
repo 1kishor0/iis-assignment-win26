@@ -1,0 +1,31 @@
+<?xml version="1.0"?>
+<!-- base.xacro
+     The base of the robot: a simple cylindrical pedestal.
+     Size comes in as parameters (base_radius, base_height) so I can make it
+     taller/shorter for a different kitchen without touching anything else. -->
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro">
+
+  <xacro:macro name="base" params="base_radius base_height base_mass">
+    <link name="base_link">
+      <inertial>
+        <origin xyz="0 0 ${base_height/2}" rpy="0 0 0"/>
+        <mass value="${base_mass}"/>
+        <!-- solid cylinder -->
+        <inertia ixx="${base_mass/12.0 * (3*base_radius*base_radius + base_height*base_height)}" ixy="0" ixz="0"
+                 iyy="${base_mass/12.0 * (3*base_radius*base_radius + base_height*base_height)}" iyz="0"
+                 izz="${base_mass/2.0 * base_radius*base_radius}"/>
+      </inertial>
+      <visual>
+        <!-- cylinder origin is its centre, so shift it up by half the height -->
+        <origin xyz="0 0 ${base_height/2}" rpy="0 0 0"/>
+        <geometry><cylinder radius="${base_radius}" length="${base_height}"/></geometry>
+        <material name="light_grey"><color rgba="0.8 0.8 0.82 1.0"/></material>
+      </visual>
+      <collision>
+        <origin xyz="0 0 ${base_height/2}" rpy="0 0 0"/>
+        <geometry><cylinder radius="${base_radius}" length="${base_height}"/></geometry>
+      </collision>
+    </link>
+  </xacro:macro>
+
+</robot>

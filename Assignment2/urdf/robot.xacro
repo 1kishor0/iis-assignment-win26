@@ -1,0 +1,72 @@
+<?xml version="1.0"?>
+<!-- robot.xacro  (main file)
+     Puts the domestic assistant robot together from the separate files:
+       base.xacro    -> pedestal
+       arm.xacro     -> 3-DOF arm
+       gripper.xacro -> parallel gripper
+     and (extra) kitchen.xacro for the fridge, counter, carton and mug.
+
+     All the sizes are set HERE in one place and passed down to the macros.
+     They are also xacro args, so they can be changed from the command line, e.g.
+       xacro robot.xacro link1_length:=0.5 > robot.urdf
+       xacro robot.xacro with_kitchen:=false > robot_only.urdf -->
+<robot name="eva_assistant" xmlns:xacro="http://www.ros.org/wiki/xacro">
+
+  <!-- ===== parameters ===== -->
+  <xacro:arg name="base_radius"   default="0.25"/>
+  <xacro:arg name="base_height"   default="0.30"/>
+  <xacro:arg name="link1_length"  default="0.40"/>
+  <xacro:arg name="link2_length"  default="0.50"/>
+  <xacro:arg name="gripper_span"  default="0.12"/>
+  <xacro:arg name="with_kitchen"  default="true"/>
+
+  <xacro:property name="base_radius"  value="$(arg base_radius)"/>
+  <xacro:property name="base_height"  value="$(arg base_height)"/>
+  <xacro:property name="link1_length" value="$(arg link1_length)"/>
+  <xacro:property name="link2_length" value="$(arg link2_length)"/>
+  <xacro:property name="gripper_span" value="$(arg gripper_span)"/>
+
+  <!-- smaller things I didn't make args -->
+  <xacro:property name="link_radius"      value="0.04"/>
+  <xacro:property name="wrist_length"     value="0.05"/>
+  <xacro:property name="palm_depth"       value="0.04"/>
+  <xacro:property name="finger_length"    value="0.08"/>
+  <xacro:property name="finger_thickness" value="0.015"/>
+
+  <!-- ===== include the parts ===== -->
+  <xacro:include filename="base.xacro"/>
+  <xacro:include filename="arm.xacro"/>
+  <xacro:include filename="gripper.xacro"/>
+  <xacro:include filename="kitchen.xacro"/>
+
+  <!-- ===== build the robot ===== -->
+  <link name="world"/>
+
+  <joint name="world_to_base_joint" type="fixed">
+    <parent link="world"/>
+    <child link="base_link"/>
+    <origin xyz="0 0 0" rpy="0 0 0"/>
+  </joint>
+
+  <xacro:base base_radius="${base_radius}" base_height="${base_height}" base_mass="20.0"/>
+
+  <!-- arm sits on top of the base -->
+  <xacro:arm parent="base_link" mount_height="${base_height}"
+             link1_length="${link1_length}" link2_length="${link2_length}"
+             link_radius="${link_radius}" wrist_length="${wrist_length}"/>
+
+  <!-- gripper on the arm flange -->
+  <xacro:gripper parent="arm_flange" gripper_span="${gripper_span}"
+                 finger_length="${finger_length}" finger_thickness="${finger_thickness}"
+                 palm_depth="${palm_depth}"/>
+
+  <!-- ===== the kitchen (world part) ===== -->
+  <xacro:if value="$(arg with_kitchen)">
+    <xacro:kitchen fridge_front_x="0.68"
+                   shelf_heights_low="0.4" shelf_heights_mid="0.8" shelf_heights_high="1.2"
+                   carton_x="0.57"
+                   counter_front_y="0.30" counter_height="0.9"
+                   mug_y="0.60"/>
+  </xacro:if>
+
+</robot>

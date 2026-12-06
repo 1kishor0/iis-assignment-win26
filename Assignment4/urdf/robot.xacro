@@ -1,0 +1,40 @@
+<?xml version="1.0"?>
+<!-- robot.xacro
+     The 2D mobile manipulator from tutorial 4: mobile base + 3-DOF arm + claw gripper.
+     All numbers from the sheet are parameters here. The link lengths can be changed
+     from the command line, e.g.
+        xacro robot.xacro l1:=0.50 > robot.urdf
+     The base position is NOT a parameter: it is the joint base_x_joint (the robot drives).
+     The world (table, carton) is added in system.xacro. -->
+<robot name="mobile_manipulator_2d" xmlns:xacro="http://www.ros.org/wiki/xacro">
+
+  <xacro:arg name="l1" default="0.45"/>
+  <xacro:arg name="l2" default="0.40"/>
+  <xacro:arg name="lg" default="0.12"/>
+
+  <xacro:property name="l1" value="$(arg l1)"/>
+  <xacro:property name="l2" value="$(arg l2)"/>
+  <xacro:property name="lg" value="$(arg lg)"/>
+
+  <!-- base: 25 kg in total = 24 kg chassis + 2 x 0.5 kg wheels -->
+  <xacro:property name="base_w" value="0.50"/>
+  <xacro:property name="base_h" value="0.25"/>
+  <xacro:property name="wheel_r" value="0.10"/>
+
+  <xacro:include filename="base.xacro"/>
+  <xacro:include filename="arm.xacro"/>
+  <xacro:include filename="gripper.xacro"/>
+
+  <!-- the robot moves relative to this frame (the floor origin) -->
+  <link name="world"/>
+
+  <xacro:mobile_base parent="world" x0="0.0" base_w="${base_w}" base_h="${base_h}" base_depth="0.40"
+                     chassis_mass="24.0" wheel_r="${wheel_r}" wheel_mass="0.5"/>
+
+  <!-- shoulder offset (+0.15, +0.45) from (x_base, 0): 0.45 = 2 r_w + H, i.e. right on top of the chassis -->
+  <xacro:planar_arm parent="base_link" shoulder_dx="0.15" shoulder_dz="${2*wheel_r + base_h}"
+                    l1="${l1}" m1="3.0" l2="${l2}" m2="2.0"/>
+
+  <xacro:claw_gripper parent="wrist_link" lg="${lg}" mg="0.5" gripper_span="0.10"/>
+
+</robot>

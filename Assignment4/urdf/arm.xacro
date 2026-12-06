@@ -1,0 +1,65 @@
+<?xml version="1.0"?>
+<!-- arm.xacro
+     3-DOF planar arm: shoulder (q1), elbow (q2), wrist (q3).
+     All three rotate about -y, so a positive angle turns counter-clockwise in the
+     x-z plane, the same convention as the sheet (q measured CCW from +x).
+
+     Masses: Part 3 of the tutorial models every link as a point mass at its far
+     end. I do the same here (inertial origin at the end of the link, almost zero
+     own inertia), so the dynamics I compute by hand can be checked 1:1 against
+     the URDF with a dynamics library. -->
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro">
+
+  <xacro:macro name="arm_link" params="name length mass radius rgba">
+    <link name="${name}">
+      <inertial>
+        <origin xyz="${length} 0 0" rpy="0 0 0"/>   <!-- point mass at the distal end -->
+        <mass value="${mass}"/>
+        <inertia ixx="1e-6" ixy="0" ixz="0" iyy="1e-6" iyz="0" izz="1e-6"/>
+      </inertial>
+      <visual>
+        <origin xyz="${length/2} 0 0" rpy="0 ${pi/2} 0"/>
+        <geometry><cylinder radius="${radius}" length="${length}"/></geometry>
+        <material name="${name}_color"><color rgba="${rgba}"/></material>
+      </visual>
+      <collision>
+        <origin xyz="${length/2} 0 0" rpy="0 ${pi/2} 0"/>
+        <geometry><cylinder radius="${radius}" length="${length}"/></geometry>
+      </collision>
+    </link>
+  </xacro:macro>
+
+  <xacro:macro name="planar_arm" params="parent shoulder_dx shoulder_dz l1 m1 l2 m2">
+
+    <!-- shoulder on the top-front of the chassis -->
+    <joint name="shoulder_joint" type="revolute">
+      <parent link="${parent}"/>
+      <child link="upper_arm_link"/>
+      <origin xyz="${shoulder_dx} 0 ${shoulder_dz}" rpy="0 0 0"/>
+      <axis xyz="0 -1 0"/>
+      <limit lower="${-pi/2}" upper="${pi}" effort="80" velocity="1.5"/>
+    </joint>
+    <xacro:arm_link name="upper_arm_link" length="${l1}" mass="${m1}" radius="0.025" rgba="0.45 0.50 0.58 1.0"/>
+
+    <joint name="elbow_joint" type="revolute">
+      <parent link="upper_arm_link"/>
+      <child link="forearm_link"/>
+      <origin xyz="${l1} 0 0" rpy="0 0 0"/>
+      <axis xyz="0 -1 0"/>
+      <limit lower="${-0.85*pi}" upper="${0.85*pi}" effort="40" velocity="2.0"/>
+    </joint>
+    <xacro:arm_link name="forearm_link" length="${l2}" mass="${m2}" radius="0.02" rgba="0.45 0.50 0.58 1.0"/>
+
+    <!-- wrist joint at the end of the forearm; the gripper hangs on wrist_link -->
+    <joint name="wrist_joint" type="revolute">
+      <parent link="forearm_link"/>
+      <child link="wrist_link"/>
+      <origin xyz="${l2} 0 0" rpy="0 0 0"/>
+      <axis xyz="0 -1 0"/>
+      <limit lower="${-0.75*pi}" upper="${0.75*pi}" effort="15" velocity="2.5"/>
+    </joint>
+    <link name="wrist_link"/>
+
+  </xacro:macro>
+
+</robot>

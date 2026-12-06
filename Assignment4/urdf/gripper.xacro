@@ -1,0 +1,93 @@
+<?xml version="1.0"?>
+<!-- gripper.xacro
+     Claw parallel gripper, length Lg from the wrist to the TCP.
+     The gripper mass m_g is a point mass at the TCP (same as Part 3).
+     Two fingers close along z (in the plane), the lower one mimics the upper one.
+     finger_open = distance of each finger pad from the centre line, so the gap is
+     2 * finger_open (fully open = gripper_span). -->
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro">
+
+  <xacro:macro name="claw_gripper" params="parent lg mg gripper_span">
+
+    <xacro:property name="finger_len" value="0.06"/>
+    <xacro:property name="palm_len" value="${lg - finger_len/2}"/>
+
+    <joint name="gripper_mount_joint" type="fixed">
+      <parent link="${parent}"/>
+      <child link="palm_link"/>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+    </joint>
+
+    <link name="palm_link">
+      <inertial>
+        <origin xyz="${lg} 0 0" rpy="0 0 0"/>   <!-- m_g sits at the TCP -->
+        <mass value="${mg}"/>
+        <inertia ixx="1e-6" ixy="0" ixz="0" iyy="1e-6" iyz="0" izz="1e-6"/>
+      </inertial>
+      <!-- stem from the wrist to the back of the claw -->
+      <visual>
+        <origin xyz="${palm_len/2} 0 0" rpy="0 0 0"/>
+        <geometry><box size="${palm_len} 0.04 0.02"/></geometry>
+        <material name="claw_red"><color rgba="0.85 0.15 0.15 1.0"/></material>
+      </visual>
+      <!-- back plate of the claw (vertical) -->
+      <visual>
+        <origin xyz="${palm_len} 0 0" rpy="0 0 0"/>
+        <geometry><box size="0.012 0.05 ${gripper_span + 0.03}"/></geometry>
+        <material name="claw_red"/>
+      </visual>
+      <collision>
+        <origin xyz="${palm_len/2} 0 0" rpy="0 0 0"/>
+        <geometry><box size="${palm_len} 0.04 0.02"/></geometry>
+      </collision>
+    </link>
+
+    <xacro:macro name="finger" params="name side">
+      <link name="${name}">
+        <inertial>
+          <origin xyz="${finger_len/2} 0 0" rpy="0 0 0"/>
+          <mass value="1e-4"/>   <!-- fingers' mass is already inside m_g -->
+          <inertia ixx="1e-8" ixy="0" ixz="0" iyy="1e-8" iyz="0" izz="1e-8"/>
+        </inertial>
+        <visual>
+          <origin xyz="${finger_len/2} 0 ${side*0.006}" rpy="0 0 0"/>
+          <geometry><box size="${finger_len} 0.05 0.012"/></geometry>
+          <material name="claw_red"/>
+        </visual>
+        <collision>
+          <origin xyz="${finger_len/2} 0 ${side*0.006}" rpy="0 0 0"/>
+          <geometry><box size="${finger_len} 0.05 0.012"/></geometry>
+        </collision>
+      </link>
+    </xacro:macro>
+
+    <xacro:finger name="upper_finger" side="1"/>
+    <xacro:finger name="lower_finger" side="-1"/>
+
+    <joint name="upper_finger_joint" type="prismatic">
+      <parent link="palm_link"/>
+      <child link="upper_finger"/>
+      <origin xyz="${palm_len} 0 0" rpy="0 0 0"/>
+      <axis xyz="0 0 1"/>
+      <limit lower="0" upper="${gripper_span/2}" effort="30" velocity="0.1"/>
+    </joint>
+    <joint name="lower_finger_joint" type="prismatic">
+      <parent link="palm_link"/>
+      <child link="lower_finger"/>
+      <origin xyz="${palm_len} 0 0" rpy="0 0 0"/>
+      <axis xyz="0 0 -1"/>
+      <limit lower="0" upper="${gripper_span/2}" effort="30" velocity="0.1"/>
+      <mimic joint="upper_finger_joint" multiplier="1" offset="0"/>
+    </joint>
+
+    <!-- TCP between the finger pads, Lg in front of the wrist -->
+    <joint name="tcp_joint" type="fixed">
+      <parent link="palm_link"/>
+      <child link="tcp_link"/>
+      <origin xyz="${lg} 0 0" rpy="0 0 0"/>
+    </joint>
+    <link name="tcp_link"/>
+
+  </xacro:macro>
+
+</robot>

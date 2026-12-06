@@ -1,0 +1,93 @@
+<?xml version="1.0"?>
+<!-- base.xacro
+     Mobile base of the 2D mobile manipulator (tutorial 4).
+     The 2D plane of the sheet (x right, y up) is the x-z plane here (z up).
+
+     After the feedback on assignment 2 ("fixed base can't reach everything") the
+     base is NOT fixed any more:
+       - base_x_joint (prismatic, along x) moves the whole robot along the floor
+       - the two wheels are continuous joints that MIMIC base_x_joint with
+         multiplier 1/r_w, i.e. rolling without slipping: dx = r_w * dphi
+     So moving the base automatically turns the wheels by the right angle. -->
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro">
+
+  <xacro:macro name="mobile_base" params="parent x0 base_w base_h base_depth chassis_mass wheel_r wheel_mass">
+
+    <!-- slide along the floor; x0 is where the base starts -->
+    <joint name="base_x_joint" type="prismatic">
+      <parent link="${parent}"/>
+      <child link="base_link"/>
+      <origin xyz="${x0} 0 0" rpy="0 0 0"/>
+      <axis xyz="1 0 0"/>
+      <limit lower="-0.30" upper="1.0" effort="200" velocity="1.0"/>
+    </joint>
+
+    <!-- base_link frame = (x_base, 0) on the floor, like in the sheet -->
+    <link name="base_link"/>
+
+    <!-- chassis box sits on top of the wheels: from z = 2 r_w up to 2 r_w + H -->
+    <joint name="chassis_joint" type="fixed">
+      <parent link="base_link"/>
+      <child link="chassis_link"/>
+      <origin xyz="0 0 ${2*wheel_r + base_h/2}" rpy="0 0 0"/>
+    </joint>
+
+    <link name="chassis_link">
+      <inertial>
+        <origin xyz="0 0 0" rpy="0 0 0"/>
+        <mass value="${chassis_mass}"/>
+        <inertia ixx="${chassis_mass/12*(base_depth*base_depth + base_h*base_h)}" ixy="0" ixz="0"
+                 iyy="${chassis_mass/12*(base_w*base_w + base_h*base_h)}" iyz="0"
+                 izz="${chassis_mass/12*(base_w*base_w + base_depth*base_depth)}"/>
+      </inertial>
+      <visual>
+        <geometry><box size="${base_w} ${base_depth} ${base_h}"/></geometry>
+        <material name="base_blue"><color rgba="0.30 0.52 0.95 1.0"/></material>
+      </visual>
+      <collision>
+        <geometry><box size="${base_w} ${base_depth} ${base_h}"/></geometry>
+      </collision>
+    </link>
+
+    <!-- one wheel; side = +1 front, -1 back -->
+    <xacro:macro name="wheel" params="name side">
+      <joint name="${name}_joint" type="continuous">
+        <parent link="base_link"/>
+        <child link="${name}_link"/>
+        <origin xyz="${side*(base_w/2 - wheel_r)} 0 ${wheel_r}" rpy="0 0 0"/>
+        <axis xyz="0 1 0"/>
+        <!-- rolling without slipping: phi_w = x_base / r_w -->
+        <mimic joint="base_x_joint" multiplier="${1.0/wheel_r}" offset="0"/>
+      </joint>
+      <link name="${name}_link">
+        <inertial>
+          <mass value="${wheel_mass}"/>
+          <inertia ixx="${wheel_mass*wheel_r*wheel_r/4}" ixy="0" ixz="0"
+                   iyy="${wheel_mass*wheel_r*wheel_r/2}" iyz="0"
+                   izz="${wheel_mass*wheel_r*wheel_r/4}"/>
+        </inertial>
+        <visual>
+          <!-- cylinder axis is z by default, turn it to y -->
+          <origin xyz="0 0 0" rpy="${pi/2} 0 0"/>
+          <geometry><cylinder radius="${wheel_r}" length="0.05"/></geometry>
+          <material name="wheel_dark"><color rgba="0.12 0.14 0.20 1.0"/></material>
+        </visual>
+        <!-- small light box on the rim so you can SEE the wheel turning in the viewer -->
+        <visual>
+          <origin xyz="0 -0.03 ${wheel_r*0.7}" rpy="0 0 0"/>
+          <geometry><box size="0.03 0.01 0.03"/></geometry>
+          <material name="wheel_mark"><color rgba="0.95 0.95 0.95 1.0"/></material>
+        </visual>
+        <collision>
+          <origin xyz="0 0 0" rpy="${pi/2} 0 0"/>
+          <geometry><cylinder radius="${wheel_r}" length="0.05"/></geometry>
+        </collision>
+      </link>
+    </xacro:macro>
+
+    <xacro:wheel name="front_wheel" side="1"/>
+    <xacro:wheel name="rear_wheel" side="-1"/>
+
+  </xacro:macro>
+
+</robot>

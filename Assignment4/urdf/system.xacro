@@ -1,0 +1,14 @@
+<?xml version="1.0"?>
+<!-- system.xacro
+     Robot-world system: the mobile manipulator (robot.xacro) + table and carton (world.xacro).
+     The base position is the joint base_x_joint (set it in the viewer / joint state),
+     it starts at x_base = 0 + joint value, so x_base(0) = 0.30 m means base_x_joint = 0.30. -->
+<robot name="milk_carton_scene" xmlns:xacro="http://www.ros.org/wiki/xacro">
+
+  <xacro:include filename="robot.xacro"/>
+  <xacro:include filename="world.xacro"/>
+
+  <xacro:kitchen_world parent="world" table_h="0.72" table_x0="1.25" table_len="0.85" table_depth="0.60"
+                       milk_x="1.48" milk_y="0.82" milk_w="0.08" milk_h="0.20" milk_mass="1.06"/>
+
+</robot>

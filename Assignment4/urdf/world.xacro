@@ -1,0 +1,68 @@
+<?xml version="1.0"?>
+<!-- world.xacro
+     The world part: floor, a complete table (top + four legs) and the milk carton.
+     (Feedback from assignment 2 was "incomplete model", so the table is a real table
+     here, not one solid block. The robot's arm can go under the top, next to the
+     legs, and the viewer shows that correctly.)
+     Numbers from the sheet: table top at 0.72 m, left edge at x = 1.25 m,
+     carton 0.08 x 0.20 m, centre (1.48, 0.82). -->
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro">
+
+  <xacro:macro name="fixed_box" params="name parent size xyz rgba mass:=1.0">
+    <link name="${name}">
+      <inertial>
+        <mass value="${mass}"/>
+        <inertia ixx="0.01" ixy="0" ixz="0" iyy="0.01" iyz="0" izz="0.01"/>
+      </inertial>
+      <visual>
+        <geometry><box size="${size}"/></geometry>
+        <material name="${name}_color"><color rgba="${rgba}"/></material>
+      </visual>
+      <collision>
+        <geometry><box size="${size}"/></geometry>
+      </collision>
+    </link>
+    <joint name="${name}_joint" type="fixed">
+      <parent link="${parent}"/>
+      <child link="${name}"/>
+      <origin xyz="${xyz}" rpy="0 0 0"/>
+    </joint>
+  </xacro:macro>
+
+  <xacro:macro name="kitchen_world" params="parent table_h table_x0 table_len table_depth milk_x milk_y milk_w milk_h milk_mass">
+
+    <xacro:property name="top_t" value="0.04"/>
+    <xacro:property name="leg" value="0.05"/>
+
+    <!-- floor (visual only, thin plate under everything) -->
+    <xacro:fixed_box name="floor" parent="${parent}" size="3.0 1.2 0.01"
+                     xyz="0.9 0 -0.005" rgba="0.88 0.86 0.82 1.0" mass="100.0"/>
+
+    <!-- table frame at the left edge of the top, on the floor -->
+    <link name="table_link"/>
+    <joint name="table_joint" type="fixed">
+      <parent link="${parent}"/>
+      <child link="table_link"/>
+      <origin xyz="${table_x0} 0 0" rpy="0 0 0"/>
+    </joint>
+
+    <xacro:fixed_box name="table_top" parent="table_link" size="${table_len} ${table_depth} ${top_t}"
+                     xyz="${table_len/2} 0 ${table_h - top_t/2}" rgba="0.70 0.40 0.12 1.0" mass="15.0"/>
+
+    <!-- four legs, set in a bit from the edges -->
+    <xacro:macro name="table_leg" params="name lx ly">
+      <xacro:fixed_box name="${name}" parent="table_link" size="${leg} ${leg} ${table_h - top_t}"
+                       xyz="${lx} ${ly} ${(table_h - top_t)/2}" rgba="0.55 0.30 0.10 1.0" mass="2.0"/>
+    </xacro:macro>
+    <xacro:table_leg name="leg_front_left"  lx="0.08"                ly="${table_depth/2 - 0.06}"/>
+    <xacro:table_leg name="leg_back_left"   lx="0.08"                ly="${-(table_depth/2 - 0.06)}"/>
+    <xacro:table_leg name="leg_front_right" lx="${table_len - 0.08}" ly="${table_depth/2 - 0.06}"/>
+    <xacro:table_leg name="leg_back_right"  lx="${table_len - 0.08}" ly="${-(table_depth/2 - 0.06)}"/>
+
+    <!-- milk carton standing on the table, in world coordinates of the sheet -->
+    <xacro:fixed_box name="milk_carton" parent="${parent}" size="${milk_w} ${milk_w} ${milk_h}"
+                     xyz="${milk_x} 0 ${milk_y}" rgba="1.0 0.95 0.55 1.0" mass="${milk_mass}"/>
+
+  </xacro:macro>
+
+</robot>
